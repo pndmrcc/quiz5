@@ -250,6 +250,10 @@ class ExamCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
         messages.error(self.request, 'Access denied. Teachers only.')
         return redirect('exam:dashboard')
 
+    def test_func(self):
+        """Only teachers can create exams"""
+        return self.request.user.is_teacher
+
 
 class QuestionManagementView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
@@ -560,12 +564,15 @@ class StudentExamView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
         context = super().get_context_data(**kwargs)
         exam = self.get_object()
         student = self.request.user
-        
-        # Get attempt information
+
+        exam_status = exam.get_status_for_student(student)
+        context['exam_status'] = exam_status
         context['attempts_made'] = exam.get_student_attempts(student)
         context['remaining_attempts'] = exam.get_remaining_attempts(student)
         context['max_attempts'] = exam.max_attempts
-        
+
+
+
         # Check for ongoing submission
         ongoing_submission = exam.submissions.filter(
             student=student, 
